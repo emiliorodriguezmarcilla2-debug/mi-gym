@@ -1,4 +1,4 @@
-const V='gym-017b135bc1',FILES=['./','manifest.webmanifest','archivo.woff2','icon-180.png','icon-192.png','icon-512.png'];
+const V='gym-5ef4286193',FILES=['./','manifest.webmanifest','archivo.woff2','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('gym-')&&x!=V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 /* La página: primero internet (3 s como mucho) y, si no hay, la copia guardada. El resto, de la copia. */
