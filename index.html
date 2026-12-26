@@ -436,7 +436,7 @@ entreno(){if(fin)return finV();if(foc!==null)return focV();const d=day(),D=DAYS[
  return head('Entreno',`Semana ${wk()} de 8${dl()?': descarga, mitad de series':''}`)+stale()+seg('day',DAYS.map((x,i)=>[i,x.n]),d)+`<div class="card ml" style="align-items:center"><div style="flex:1"><h3>${D.f}</h3><p class="mut">Unos ${mins(D)} minutos. Cada ${DN[D.w].toLowerCase()}.</p><div class="bar"><i style="width:${n/tot*100}%"></i></div><p class="sm">${n} de ${tot} series</p></div><div style="width:42%">${bodies(lvE(D.ex.map(e=>e.id)))}</div></div>
  <button class="go" data-a="go" style="margin-bottom:16px">${n?'Seguir entrenando':'Empezar entreno'}</button>
  ${D.ex.map((e,i)=>`<button class="ex" data-a="foc" data-v="${i}"><span class="fig">${one(e.id)}</span><span><b>${esc(alt(e))}</b><span class="mut sm">${sets(e)} × ${e.lo}-${e.hi}, RIR ${rir(e)}</span></span><span class="n ${done(e)?'dn':'mut'}">${done(e)?ico('ok'):cnt(e)?cnt(e)+'/'+sets(e):ico('der',20)}</span></button>`).join('')}
- <div class="tip"><b>Antes de empezar.</b> 5 minutos de cardio suave y 2 o 3 series ligeras del primer ejercicio, subiendo el peso. Haz también 1 o 2 ligeras antes de los demás ejercicios pesados. Si notas un dolor agudo, para y cambia de ejercicio.</div>
+ <div class="tip"><b>El calentamiento.</b> Son 5 minutos de cardio suave y después unas pocas series con menos peso, en el primer ejercicio (el miércoles, también una en el peso muerto). Al empezar el entreno verás los pasos y los kilos. Si notas un dolor agudo, para y cambia de ejercicio.</div>
  <div class="tip"><b>Si vas justo de tiempo.</b> El entreno está pensado para una hora con el calentamiento. Los ejercicios van de más a menos importante, así que, si se te hace tarde, deja el último.</div>
  <div class="tip"><b>Qué es el RIR.</b> Las repeticiones que te quedan en recámara al parar. Llega al fallo (RIR 0) solo en la última serie de los accesorios, nunca en press de banca, sentadilla ni peso muerto.</div>
  <div class="tip"><b>Cómo apuntar los kilos.</b> Con mancuernas, los de una sola. A un brazo o una pierna, las repeticiones de un lado, y haz las mismas con el otro.</div>
@@ -487,10 +487,20 @@ function load(i){const d=day(),e=DAYS[d].ex[i];let n=0;while(n<sets(e)-1&&sv(e,n
 function setCur(e,n){const v=sv(e,n),pr=n?sv(e,n-1):{},l=last(alt(e)),b=l?.s[n]||l?.s.at(-1),g=(a,x,y,z)=>num(a)??num(x)??num(y)??z;
  const su=!dl()&&upg(e,l)&&alt(e)!='Dominadas asistidas';
  cur={i:n,kg:g(v.ok?v.kg??'':null,pr.ok?pr.kg:null,b?.[0]?b[0]+(su&&e.b&&alt(e)==e.n?2.5:0):null,null),r:g(v.ok?v.r:null,pr.ok?pr.r:null,su?e.lo:b?.[1],e.lo)}}
+/* Calentamiento: solo en el primer ejercicio, más una serie suave en los otros básicos (b). Devuelve [texto del peso, repeticiones] */
+const BAR=/con barra|Press de banca/;
+function warm(n,kg,first){const b=BAR.test(n),m=n.includes('mancuernas'),q=m?1:2.5,k=f=>Math.round(kg*f/q)*q,t=x=>'con '+nf(x,2)+' kg'+(m?' en cada mano':'');
+ if(!first)return[[kg?t(k(.5)):'con la mitad de los kilos que vas a usar',6]];
+ if(!kg)return b?[['con la barra sola',10],['con la mitad de los kilos que vas a usar',6],['con un poco más, sin llegar a tus kilos',3]]:[['con la mitad de los kilos que vas a usar',10],['con un poco más, sin llegar a tus kilos',4]];
+ const r=b?[['con la barra sola (20 kg)',10,20],[t(k(.5)),6,k(.5)],[t(k(.75)),3,k(.75)]]:[[t(k(.5)),10,k(.5)],[t(k(.75)),4,k(.75)]];
+ return r.filter((x,i)=>x[2]>0&&(b&&!i||x[2]<kg&&(!i||x[2]>r[i-1][2]&&(!b||x[2]>20))))}
+function warmV(e){const first=foc==0,n=alt(e);if(cnt(e)||!first&&!(e.b&&n==e.n)||B(day())['cal_'+e.id]==iso())return'';
+ const kg=num(cur.kg)||0,w=warm(n,kg,first).map(([p,r])=>`<li><b>${r} repeticiones</b> ${p}.</li>`).join('');
+ return`<section class="card"><h3>${first?'Primero, calienta':'Antes, una serie suave'}</h3><ol>${first?'<li><b>5 minutos</b> de cinta, bici o elíptica, a un ritmo en el que puedas hablar.</li>':''}${w}<li>Descansa 1 minuto${first?' después de cada serie':''} y empieza la serie 1${kg?' con '+nf(kg,2)+' kg':''}.</li></ol><p class="mut sm">${kg?'':'Pon abajo los kilos que vas a usar y aquí te saldrán los de cada serie. '}${first?'Estas series son fáciles y no se apuntan.':'Es fácil y no se apunta.'}</p><button data-a="cal" style="width:100%;margin-top:6px">Ya he calentado</button></section>`}
 function focV(){const d=day(),D=DAYS[d],e=D.ex[foc];if(!cur||cur.i>=sets(e))load(foc);const l=last(alt(e)),v=sv(e,cur.i),n=alt(e),all=D.ex.every(done),c=cnt(e);
  return`<div class="ml" style="align-items:center"><button class="ib" data-a="salir" aria-label="Volver a la lista">${ico('x')}</button><div class="pg" role="img" aria-label="Ejercicio ${foc+1} de ${D.ex.length}">${D.ex.map((x,i)=>`<i class="${done(x)?'d':i==foc?'h':''}"></i>`).join('')}</div><span class="mut n">${foc+1}/${D.ex.length}</span></div>
  <div class="fh"><div><span class="mut">${e.m}</span><h1>${esc(n)}</h1><p><b>${sets(e)} × ${e.lo}-${e.hi}</b>, RIR ${rir(e)}</p></div>${bodies(lvE([e.id]))}</div>
- ${AN.has(n)?`<button class="vr" data-a="anim">${ico('play',20)}Ver cómo se hace</button>`:''}${clock(d)}
+ ${AN.has(n)?`<button class="vr" data-a="anim">${ico('play',20)}Ver cómo se hace</button>`:''}${clock(d)}<div id="wu">${warmV(e)}</div>
  <div class="ss">${Array.from({length:sets(e)},(_,i)=>{const x=sv(e,i);return`<button data-a="set" data-v="${i}" class="${x.ok?'d':''}"${i==cur.i?' aria-current="true"':''} aria-label="Serie ${i+1}${x.ok?', hecha':''}">Serie ${i+1}<br><b>${x.ok?(num(x.kg)?nf(num(x.kg),2)+'×':'')+esc(x.r):'–'}</b></button>`}).join('')}</div>
  <section class="card">${e.u=='s'?'':`<div class="sp"><button data-a="inc" data-f="kg" data-v="-${step(e)}" aria-label="Menos peso">−</button><label><input id="f_kg" data-cur="kg" inputmode="decimal" autocomplete="off" value="${esc(String(cur.kg??'').replace('.',','))}" placeholder="0">${n=='Dominadas asistidas'?'kg de ayuda':n=='Dominadas'?'kg de lastre':'kg'}</label><button data-a="inc" data-f="kg" data-v="${step(e)}" aria-label="Más peso">+</button></div>`}
  <div class="sp"><button data-a="inc" data-f="r" data-v="-${e.u=='s'?5:1}" aria-label="Menos ${e.u=='s'?'segundos':'repeticiones'}">−</button><label><input id="f_r" data-cur="r" inputmode="numeric" autocomplete="off" value="${cur.r??''}" placeholder="0">${e.u=='s'?'segundos':'repeticiones'}</label><button data-a="inc" data-f="r" data-v="${e.u=='s'?5:1}" aria-label="Más ${e.u=='s'?'segundos':'repeticiones'}">+</button></div>
@@ -539,8 +549,8 @@ const A={tab:nav,copia:async()=>{const ok=await backup();if($('recm')&&ok)$('rec
 go:()=>{const d=day();pick=d;fin=null;const i=DAYS[d].ex.findIndex(e=>!done(e));foc=i<0?DAYS[d].ex.length-1:i;cur=null;if(tab!='entreno')nav('entreno');else up()},
 foc:v=>{pick=day();foc=+v;cur=null;up()},salir:()=>{foc=null;cur=null;up()},listo:()=>{fin=null;nav('hoy')},
 day:v=>{pick=+v;ask=null;draw()},md:v=>{md=+v;draw()},sub:v=>{sub=v;up()},ver:()=>{sub='dia';md=wd();nav('menu')},
-set:v=>{setCur(ex(),+v);draw()},timer:()=>rest(ex().d),
-inc:(v,b)=>{const f=b.dataset.f,n=Math.max(0,Math.round(((num(cur[f])||0)+ +v)*100)/100);cur[f]=n;$('f_'+f).value=String(n).replace('.',',');$('ferr').textContent=''},
+cal:()=>{save('plan-'+day(),{['cal_'+ex().id]:iso()});draw()},set:v=>{setCur(ex(),+v);draw()},timer:()=>rest(ex().d),
+inc:(v,b)=>{const f=b.dataset.f,n=Math.max(0,Math.round(((num(cur[f])||0)+ +v)*100)/100);cur[f]=n;$('f_'+f).value=String(n).replace('.',',');$('ferr').textContent='';$('wu').innerHTML=warmV(ex())},
 rest:v=>{if(v=='x')return stop();if(end){end+=v*1000;len=Math.max(len,(end-Date.now())/1000);mem();show()}else if(v>0)rest(+v)},
 ok:()=>{const e=ex(),d=day(),kg=e.u=='s'?0:num(cur.kg)||0,r=num(cur.r);if(kg<0||kg>500){$('ferr').textContent='Los kilos deben estar entre 0 y 500.';return}if(!r||r<1||r>(e.u=='s'?900:100)){$('ferr').textContent=e.u=='s'?'Pon los segundos que has aguantado.':'Pon cuántas repeticiones has hecho.';return}
  const was=sv(e,cur.i).ok,p={[e.id+'_'+cur.i]:{kg,r:Math.round(r),ok:true},['alt_'+e.id]:alt(e)};if(!B(d).t){p.t=Date.now();p.f=iso()}pick=d;save('plan-'+d,p);
@@ -565,7 +575,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='xn')A.xadd();if(e.key=='Enter'&&e.target.id=='peso')A.peso()});
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.ex;if(k)e.target.open?open.add(k):open.delete(k)},true);
 document.addEventListener('focusin',e=>{if(e.target.dataset?.cur)e.target.select()});
-document.addEventListener('input',e=>{const f=e.target.dataset.cur;if(f){cur[f]=e.target.value;$('ferr').textContent=''}});
+document.addEventListener('input',e=>{const f=e.target.dataset.cur;if(f){cur[f]=e.target.value;$('ferr').textContent='';$('wu').innerHTML=warmV(ex())}});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.rec){const f=t.files[0];if(f)restore(f).then(()=>{draw();$('recm').textContent='Copia recuperada.'}).catch(()=>{$('recm').textContent='Ese archivo no es una copia de esta app.'});return}
  if(d.alt){save('plan-'+day(),{['alt_'+d.alt]:t.value});if(S.cambios?.[d.alt]&&t.value==exo(d.alt).n)save('cambios',{[d.alt]:t.value});cur=null;t.blur();draw()}
